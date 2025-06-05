@@ -5,6 +5,7 @@ const routes = [
     children: [
       { path: '', component: () => import('pages/IndexPage.vue') },
       { path: 'entregas', component: () => import('pages/EntregasPage.vue') },
+      { path: 'entregas-paqueteria', component: () => import('pages/EntregasPaqueteria.vue') },
       { path: 'clientes', component: () => import('pages/ClientesPage.vue') },
       { path: 'configuracion', component: () => import('pages/ConfiguracionPage.vue') }
     ]

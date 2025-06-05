@@ -2,7 +2,14 @@
   <q-layout view="lHh Lpr lFf">
     <q-header elevated class="bg-primary">
       <q-toolbar>
-        <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
+        <q-btn
+          flat
+          dense
+          round
+          icon="menu"
+          aria-label="Menu"
+          @click="toggleLeftDrawer"
+        />
 
         <q-toolbar-title class="text-center">
           <span class="text-weight-bold">App Nova</span>
@@ -40,22 +47,39 @@
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="leftDrawerOpen" show-if-above bordered :width="250" :breakpoint="768" class="bg-primary">
+    <q-drawer
+      v-model="leftDrawerOpen"
+      show-if-above
+      bordered
+      :width="250"
+      :breakpoint="768"
+      class="bg-primary"
+    >
       <q-scroll-area class="fit">
         <div class="q-pa-md q-mb-md flex flex-center">
-          <img src="~assets/icon-white-entregas.png" width="120" height="100">
+          <img src="~assets/icon-white-entregas.png" width="120" height="100" />
         </div>
 
         <q-list padding>
-          <q-item-label header class="text-secondary text-weight-bold q-pb-md q-px-md">
+          <q-item-label
+            header
+            class="text-secondary text-weight-bold q-pb-md q-px-md"
+          >
             Menu Principal
           </q-item-label>
 
-          <EssentialLink v-for="link in linksList" :key="link.title" v-bind="link" />
+          <EssentialLink
+            v-for="link in linksList"
+            :key="link.title"
+            v-bind="link"
+          />
 
           <q-separator class="q-my-md" dark />
 
-          <q-item-label header class="text-secondary text-weight-bold q-pb-md q-px-md">
+          <q-item-label
+            header
+            class="text-secondary text-weight-bold q-pb-md q-px-md"
+          >
             Soporte
           </q-item-label>
 
@@ -88,47 +112,51 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import EssentialLink from 'components/EssentialLink.vue'
-import { useLoginStore } from 'src/stores/login-store'
-import { useRouter } from 'vue-router'
+import { ref } from "vue";
+import EssentialLink from "components/EssentialLink.vue";
+import { useLoginStore } from "src/stores/login-store";
+import { useRouter } from "vue-router";
 
-const router = useRouter()
-const loginStore = useLoginStore()
-
-
+const router = useRouter();
+const loginStore = useLoginStore();
 
 const linksList = [
   {
-    title: 'Dashboard',
-    caption: 'Panel principal',
-    icon: 'dashboard',
-    link: '/admin'
+    title: "Dashboard",
+    caption: "Panel principal",
+    icon: "dashboard",
+    link: "/admin",
   },
   {
-    title: 'Entregas',
-    caption: 'Gestión de entregas',
-    icon: 'local_shipping',
-    link: '/admin/entregas'
+    title: "Entregas",
+    caption: "Gestión de entregas",
+    icon: "local_shipping",
+    link: "/admin/entregas",
   },
   {
-    title: 'Clientes',
-    caption: 'Administrar clientes',
-    icon: 'people',
-    link: '/admin/clientes'
+    title: "Paquetería",
+    caption: "Vista de paquetería",
+    icon: "inventory_2",
+    link: "/admin/entregas-paqueteria",
   },
   {
-    title: 'Configuración',
-    caption: 'Ajustes del sistema',
-    icon: 'settings',
-    link: '/admin/configuracion'
-  }
-]
+    title: "Clientes",
+    caption: "Administrar clientes",
+    icon: "people",
+    link: "/admin/clientes",
+  },
+  {
+    title: "Configuración",
+    caption: "Ajustes del sistema",
+    icon: "settings",
+    link: "/admin/configuracion",
+  },
+];
 
-const leftDrawerOpen = ref(false)
+const leftDrawerOpen = ref(false);
 
 function toggleLeftDrawer() {
-  leftDrawerOpen.value = !leftDrawerOpen.value
+  leftDrawerOpen.value = !leftDrawerOpen.value;
 }
 </script>
 
