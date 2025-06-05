@@ -39,6 +39,7 @@ export default defineConfig((/* ctx */) => {
     build: {
       env: {
         API_URL: 'https://programacion.importadorasupernova.com/api/entregas/',
+        //API_URL: 'http://localhost/supernova-almacen-api/entregas/',
         DEBUG: false,
       },
       target: {
@@ -83,7 +84,6 @@ export default defineConfig((/* ctx */) => {
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework
     framework: {
-      config: {},
 
       // iconSet: 'material-icons', // Quasar icon set
       // lang: 'en-US', // Quasar language pack

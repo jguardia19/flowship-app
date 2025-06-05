@@ -7,24 +7,10 @@
       </div>
       <div class="row q-gutter-sm">
         <!-- Selector de fecha -->
-        <q-input
-          v-model="selectedDate"
-          filled
-          dense
-          type="date"
-          label="Filtrar por fecha"
-        >
+        <q-input v-model="selectedDate" filled dense type="date" label="Filtrar por fecha">
           <template v-slot:append>
-            <q-btn
-              round
-              dense
-              color="primary"
-              class="bg-secondary"
-              flat
-              icon="search"
-              @click="searchByDate"
-              :loading="loading"
-            />
+            <q-btn round dense color="primary" class="bg-secondary" flat icon="search" @click="searchByDate"
+              :loading="loading" />
           </template>
         </q-input>
         <q-btn label="Todas" color="primary" @click="getAllEntregas()"></q-btn>
@@ -35,25 +21,13 @@
               <q-item clickable v-close-popup @click="filterByStatus('all')">
                 <q-item-section>Todas</q-item-section>
               </q-item>
-              <q-item
-                clickable
-                v-close-popup
-                @click="filterByStatus('Pedido enviado almacen')"
-              >
+              <q-item clickable v-close-popup @click="filterByStatus('Pedido enviado almacen')">
                 <q-item-section>Enviado a Almacén</q-item-section>
               </q-item>
-              <q-item
-                clickable
-                v-close-popup
-                @click="filterByStatus('En ruta')"
-              >
+              <q-item clickable v-close-popup @click="filterByStatus('En ruta')">
                 <q-item-section>En Ruta</q-item-section>
               </q-item>
-              <q-item
-                clickable
-                v-close-popup
-                @click="filterByStatus('Entregado')"
-              >
+              <q-item clickable v-close-popup @click="filterByStatus('Entregado')">
                 <q-item-section>Entregado</q-item-section>
               </q-item>
             </q-list>
@@ -99,14 +73,7 @@
     </div>
 
     <!-- Buscador -->
-    <q-input
-      v-model="search"
-      filled
-      placeholder="Buscar por número de orden o cliente"
-      class="q-mb-md"
-      clearable
-      dense
-    >
+    <q-input v-model="search" filled placeholder="Buscar por número de orden o cliente" class="q-mb-md" clearable dense>
       <template v-slot:prepend>
         <q-icon name="search" />
       </template>
@@ -114,15 +81,8 @@
 
     <!-- Tabla de Entregas -->
     <q-card>
-      <q-table
-        :rows="filteredEntregas"
-        :columns="columns"
-        row-key="id"
-        :loading="loading"
-        :pagination="pagination"
-        :filter="search"
-        binary-state-sort
-      >
+      <q-table :rows="filteredEntregas" :columns="columns" row-key="id" :loading="loading" :pagination="pagination"
+        :filter="search" binary-state-sort>
         <template v-slot:header="props">
           <q-tr :props="props">
             <q-th v-for="col in props.cols" :key="col.name" :props="props">
@@ -146,11 +106,8 @@
               formatDate(props.row.fecha_entrega)
             }}</q-td>
             <q-td key="status" :props="props">
-              <q-badge
-                :color="getStatusColor(props.row.estatus)"
-                text-color="white"
-                v-if="props.row.status !== 'Entregado'"
-              >
+              <q-badge :color="getStatusColor(props.row.estatus)" text-color="white"
+                v-if="props.row.status !== 'Entregado'">
                 {{ getStatusText(props.row.estatus) }}
               </q-badge>
               <q-badge color="positive" text-color="white" v-else>
@@ -159,39 +116,19 @@
             </q-td>
             <q-td auto-width v-if="!isVendedor">
               <div class="">
-                <q-btn
-                  size="md"
-                  color="primary"
-                  round
-                  flat
-                  icon="visibility"
-                  @click="viewDetails(props.row)"
-                >
+                <q-btn size="md" color="primary" round flat icon="visibility" @click="viewDetails(props.row)">
                   <q-tooltip>Ver detalles</q-tooltip>
                 </q-btn>
-                <q-btn
-                  size="md"
-                  color="positive"
-                  round
-                  flat
-                  icon="check_circle"
-                  v-if="props.row.estatus === 'Entregado en bodega'"
-                  @click="markAsCompleted(props.row)"
-                >
+                <q-btn size="md" color="positive" round flat icon="check_circle"
+                  v-if="props.row.estatus === 'Entregado en bodega' && props.row.entregado === 0"
+                  @click="markAsCompleted(props.row)">
                   <q-tooltip>Marcar como entregado</q-tooltip>
                 </q-btn>
                 <!-- Botón para entregas completadas -->
               </div>
             </q-td>
             <q-td auto-width v-if="isVendedor">
-              <q-btn
-                size="md"
-                color="primary"
-                round
-                flat
-                icon="visibility"
-                @click="viewDetails(props.row)"
-              >
+              <q-btn size="md" color="primary" round flat icon="visibility" @click="viewDetails(props.row)">
                 <q-tooltip>Ver detalles</q-tooltip>
               </q-btn>
             </q-td>
@@ -208,27 +145,17 @@
     </q-card>
 
     <!-- Diálogo de detalles -->
-    <modal-detail-order
-      :modal="modal_detail"
-      :selected-entrega="selectedEntrega"
-      @close="closeDetail"
-      @complete-entrega="openConfirmModal"
-      @edit-entrega="editEntrega"
-    ></modal-detail-order>
+    <modal-detail-order :modal="modal_detail" :selected-entrega="selectedEntrega" @close="closeDetail"
+      @complete-entrega="openConfirmModal" @edit-entrega="editEntrega"></modal-detail-order>
 
     <!-- Nuevo modal de confirmación de entrega -->
-    <modal-confirm-entrega
-      :modal="modal_confirm"
-      :entrega="selectedEntrega"
-      :loading="loadingEntrega"
-      @close="closeConfirmModal"
-      @entrega-confirmada="confirmarEntrega"
-    ></modal-confirm-entrega>
+    <modal-confirm-entrega :modal="modal_confirm" :entrega="selectedEntrega" :loading="loadingEntrega"
+      @close="closeConfirmModal" @entrega-confirmada="confirmarEntrega"></modal-confirm-entrega>
   </q-page>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, provide } from "vue";
 import { Notify } from "quasar";
 import { api } from "src/boot/axios";
 import { useLoginStore } from "src/stores/login-store";
@@ -245,6 +172,13 @@ const currentFilter = ref("all");
 const modal_detail = ref(false);
 const modal_confirm = ref(false);
 const selectedDate = ref(new Date().toISOString().split("T")[0]);
+
+
+const verPhoto = (data) => {
+  console.log("Ver foto:", data);
+};
+
+provide("verPhotoComponent", verPhoto);
 
 // Verificar si el usuario es vendedor
 const isVendedor = computed(() => {
@@ -487,7 +421,7 @@ const searchByDate = async () => {
 
 // Cargar datos de ejemplo
 onMounted(() => {
-  getAllEntregas(selectedDate.value);
+  getAllEntregas();
 });
 </script>
 

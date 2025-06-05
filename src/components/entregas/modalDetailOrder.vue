@@ -6,33 +6,16 @@
           Detalles de Entrega #{{ selectedEntrega?.orden }}
         </div>
         <q-space />
-        <q-btn
-          icon="close"
-          flat
-          round
-          dense
-          color="white"
-          @click="closeModal()"
-        />
+        <q-btn icon="close" flat round dense color="white" @click="closeModal()" />
       </q-card-section>
 
       <q-card-section v-if="selectedEntrega" class="q-pa-none q-mt-md">
-        <q-tabs
-          v-model="activeTab"
-          dense
-          class="text-grey"
-          active-color="secondary"
-          indicator-color="secondary"
-          align="justify"
-          narrow-indicator
-        >
+        <q-tabs v-model="activeTab" dense class="text-grey" active-color="secondary" indicator-color="secondary"
+          align="justify" narrow-indicator>
           <q-tab name="info" label="Información" icon="info" />
-          <q-tab
-            name="photo"
-            label="Foto"
-            icon="photo_camera"
-            v-if="selectedEntrega.estatus === 'Entregado en bodega'"
-          />
+          <q-tab name="photo" label="Foto" icon="photo_camera"
+            v-if="selectedEntrega.estatus === 'Entregado en bodega' || loginStore.rol === 'Operador'" />
+          <q-tab name="gallery" label="Galería" icon="photo_library" />
         </q-tabs>
 
         <q-separator />
@@ -44,28 +27,15 @@
               <div class="col-12">
                 <q-banner class="bg-grey-2 q-mb-md">
                   <template v-slot:avatar>
-                    <q-icon
-                      :name="getStatusIcon(selectedEntrega.estatus)"
-                      :color="getStatusColor(selectedEntrega.estatus)"
-                      size="md"
-                    />
+                    <q-icon :name="getStatusIcon(selectedEntrega.estatus)"
+                      :color="getStatusColor(selectedEntrega.estatus)" size="md" />
                   </template>
                   <div class="text-subtitle1">
                     Estado:
-                    <q-badge
-                      v-if="selectedEntrega.entregado === 1"
-                      color="positive"
-                      text-color="white"
-                      class="q-ml-sm"
-                    >
+                    <q-badge v-if="selectedEntrega.entregado === 1" color="positive" text-color="white" class="q-ml-sm">
                       Entregado
                     </q-badge>
-                    <q-badge
-                      v-else
-                      :color="getStatusColor(selectedEntrega.estatus)"
-                      text-color="white"
-                      class="q-ml-sm"
-                    >
+                    <q-badge v-else :color="getStatusColor(selectedEntrega.estatus)" text-color="white" class="q-ml-sm">
                       {{ getStatusText(selectedEntrega.estatus) }}
                     </q-badge>
                   </div>
@@ -157,9 +127,7 @@
                       </q-item>
                       <q-item>
                         <q-item-section>
-                          <q-item-label caption
-                            >Cantidad de Productos</q-item-label
-                          >
+                          <q-item-label caption>Cantidad de Productos</q-item-label>
                           <q-item-label class="text-weight-medium">{{
                             selectedEntrega.cantidad_productos
                           }}</q-item-label>
@@ -185,9 +153,7 @@
                         <q-list dense>
                           <q-item>
                             <q-item-section>
-                              <q-item-label caption
-                                >Fecha de Creación</q-item-label
-                              >
+                              <q-item-label caption>Fecha de Creación</q-item-label>
                               <q-item-label class="text-weight-medium">{{
                                 formatDate(selectedEntrega.fecha)
                               }}</q-item-label>
@@ -195,9 +161,7 @@
                           </q-item>
                           <q-item>
                             <q-item-section>
-                              <q-item-label caption
-                                >Fecha de Procesado</q-item-label
-                              >
+                              <q-item-label caption>Fecha de Procesado</q-item-label>
                               <q-item-label class="text-weight-medium">{{
                                 formatDate(selectedEntrega.fecha_procesado)
                               }}</q-item-label>
@@ -209,9 +173,7 @@
                         <q-list dense>
                           <q-item>
                             <q-item-section>
-                              <q-item-label caption
-                                >Fecha de Almacén</q-item-label
-                              >
+                              <q-item-label caption>Fecha de Almacén</q-item-label>
                               <q-item-label class="text-weight-medium">{{
                                 formatDate(selectedEntrega.fecha_almacen)
                               }}</q-item-label>
@@ -219,9 +181,7 @@
                           </q-item>
                           <q-item>
                             <q-item-section>
-                              <q-item-label caption
-                                >Fecha de Salida</q-item-label
-                              >
+                              <q-item-label caption>Fecha de Salida</q-item-label>
                               <q-item-label class="text-weight-medium">{{
                                 formatDate(selectedEntrega.fecha_salida)
                               }}</q-item-label>
@@ -235,10 +195,7 @@
               </div>
 
               <!-- Notas -->
-              <div
-                class="col-12"
-                v-if="selectedEntrega.nota_orden || selectedEntrega.nota"
-              >
+              <div class="col-12" v-if="selectedEntrega.nota_orden || selectedEntrega.nota">
                 <q-card flat bordered class="info-card">
                   <q-card-section class="q-pb-xs">
                     <div class="text-subtitle1 text-weight-bold text-primary">
@@ -270,35 +227,25 @@
           </q-tab-panel>
 
           <q-tab-panel name="photo">
-            <div v-if="selectedEntrega.url_image" class="text-center">
-              <q-img
-                :src="selectedEntrega.url_image"
-                style="max-height: 300px"
-                class="rounded-borders"
-              />
+            <!-- <div v-if="selectedEntrega.url_image" class="text-center">
+              <q-img :src="selectedEntrega.url_image" style="max-height: 300px" class="rounded-borders" />
               <div class="text-caption q-mt-sm">Foto de entrega</div>
-            </div>
-            <order-photo-capture
-              v-else
-              :order-id="selectedEntrega.orden"
-              @photo-uploaded="onPhotoUploaded"
-              @photo-error="onPhotoError"
-            />
+            </div> -->
+            <order-photo-capture :order-id="selectedEntrega.orden" :id="selectedEntrega.id"
+              @photo-uploaded="onPhotoUploaded" @photo-error="onPhotoError" />
+          </q-tab-panel>
+
+          <q-tab-panel name="gallery">
+            <order-gallery :order-id="selectedEntrega.id" />
           </q-tab-panel>
         </q-tab-panels>
       </q-card-section>
 
       <q-card-actions align="right" class="bg-grey-2">
         <q-btn flat label="Cerrar" color="primary" @click="closeModal()" />
-        <q-btn
-          flat
-          label="Completar"
-          color="positive"
-          @click="markAsCompleted"
-          v-if="
-            selectedEntrega && selectedEntrega.estatus === 'Entregado en bodega'
-          "
-        />
+        <q-btn flat label="Completar" color="positive" @click="markAsCompleted" v-if="
+          selectedEntrega && selectedEntrega.estatus === 'Entregado en bodega'
+        " />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -307,6 +254,10 @@
 <script setup>
 import { ref, toRefs } from "vue";
 import OrderPhotoCapture from "components/OrderPhotoCapture.vue";
+import OrderGallery from "components/OrderGallery.vue";
+import { useLoginStore } from "src/stores/login-store";
+
+const loginStore = useLoginStore();
 
 const props = defineProps({
   modal: {
@@ -431,7 +382,7 @@ const closeModal = () => {
   padding: 6px 0;
 }
 
-.q-card__section + .q-card__section {
+.q-card__section+.q-card__section {
   padding-top: 0;
 }
 </style>

@@ -64,7 +64,7 @@
       </template>
       {{ statusMessage }}
     </q-banner> -->
-    <q-btn label="cargar imagen" color="primary" @click="uploadTest()"></q-btn>
+    <q-btn label="cargar imagen" color="primary" @click="uploadPhoto()"></q-btn>
   </div>
 </template>
 
@@ -76,6 +76,10 @@ import { api } from 'boot/axios'
 const props = defineProps({
   orderId: {
     type: String,
+    required: true
+  },
+  id: {
+    type: Number,
     required: true
   }
 })
@@ -97,6 +101,8 @@ const selectedFile = ref(null)
 onMounted(() => {
   checkBrowserSupport()
 })
+
+//const verPhotoComponent = inject('verPhotoComponent')
 
 // Verificar si el navegador soporta la API de MediaDevices
 const checkBrowserSupport = () => {
@@ -216,12 +222,12 @@ const base64ToBlob = (base64) => {
   return new Blob([uInt8Array], { type: contentType })
 }
 
-const uploadTest = () => {
-  console.log('uploading')
-  console.log(capturedImage.value)
-  const imageBlob = base64ToBlob(capturedImage.value)
-  console.log(imageBlob)
-}
+// const uploadTest = () => {
+//   console.log('uploading')
+//   console.log(capturedImage.value)
+//   const imageBlob = base64ToBlob(capturedImage.value)
+//   console.log(imageBlob)
+// }
 
 // Enviar foto a la API
 const uploadPhoto = async () => {
@@ -236,36 +242,36 @@ const uploadPhoto = async () => {
 
     // Crear FormData para enviar la imagen
     const formData = new FormData()
-    formData.append('photo', imageBlob, `order_${props.orderId}.jpg`)
-    formData.append('orderId', props.orderId)
+    formData.append('imagen', imageBlob, `order_${props.orderId}.jpg`)
+    formData.append('id', props.id);
+    formData.append('orden', props.orderId);
 
     // Enviar a la API
-    const response = await api.post('/api/orders/upload-photo', formData, {
+    const response = await api.post('entregasPedidos', formData, {
       headers: {
         'Content-Type': 'multipart/form-data'
       }
     })
 
-    // Mostrar mensaje de éxito
-    statusMessage.value = 'Foto enviada correctamente'
-    statusError.value = false
+    if (response.status === 200 || response.status === 201) {
+      // Mostrar mensaje de éxito
+      statusMessage.value = 'Foto enviada correctamente'
+      statusError.value = false
 
-    // Emitir evento de éxito
-    emit('photo-uploaded', {
-      orderId: props.orderId,
-      photoUrl: response.data.photoUrl
-    })
+      // Notificar al usuario
+      $q.notify({
+        color: 'positive',
+        message: 'Foto enviada correctamente',
+        icon: 'check_circle'
+      })
 
-    // Notificar al usuario
-    $q.notify({
-      color: 'positive',
-      message: 'Foto enviada correctamente',
-      icon: 'check_circle'
-    })
+      // Limpiar la imagen capturada
+      capturedImage.value = null
+      selectedFile.value = null
+    }
 
-    // Limpiar la imagen capturada
-    capturedImage.value = null
-    selectedFile.value = null
+
+
   } catch (error) {
     console.error('Error al enviar la foto:', error)
     statusMessage.value = 'Error al enviar la foto. Intente nuevamente.'

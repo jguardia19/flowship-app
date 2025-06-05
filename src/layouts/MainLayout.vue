@@ -2,14 +2,7 @@
   <q-layout view="lHh Lpr lFf">
     <q-header elevated class="bg-primary">
       <q-toolbar>
-        <q-btn
-          flat
-          dense
-          round
-          icon="menu"
-          aria-label="Menu"
-          @click="toggleLeftDrawer"
-        />
+        <q-btn flat dense round icon="menu" aria-label="Menu" @click="toggleLeftDrawer" />
 
         <q-toolbar-title class="text-center">
           <span class="text-weight-bold">App Nova</span>
@@ -47,39 +40,44 @@
       </q-toolbar>
     </q-header>
 
-    <q-drawer
-      v-model="leftDrawerOpen"
-      show-if-above
-      bordered
-      :width="250"
-      :breakpoint="768"
-      class="bg-primary"
-    >
+    <q-drawer v-model="leftDrawerOpen" show-if-above bordered :width="250" :breakpoint="768" class="bg-primary">
       <q-scroll-area class="fit">
         <div class="q-pa-md q-mb-md flex flex-center">
           <img src="~assets/icon-white-entregas.png" width="120" height="100" />
         </div>
 
         <q-list padding>
-          <q-item-label
-            header
-            class="text-secondary text-weight-bold q-pb-md q-px-md"
-          >
+          <q-item-label header class="text-secondary text-weight-bold q-pb-md q-px-md">
             Menu Principal
           </q-item-label>
 
-          <EssentialLink
-            v-for="link in linksList"
-            :key="link.title"
-            v-bind="link"
-          />
+          <!-- Dashboard - visible para todos -->
+          <EssentialLink :title="'Dashboard'" :caption="'Panel principal'" :icon="'dashboard'" :link="'/admin'" />
+
+          <!-- Entregas - solo para administradores -->
+          <EssentialLink v-if="loginStore.rol === 'Administrador' || loginStore.rol === 'Operador'" :title="'Entregas'"
+            :caption="'Gestión de entregas'" :icon="'local_shipping'" :link="'/admin/entregas'" />
+
+          <!-- Paquetería - solo para administradores y paquetería -->
+          <EssentialLink v-if="loginStore.rol === 'Administrador' || loginStore.rol === 'Paqueteria'"
+            :title="'Paquetería'" :caption="'Vista de paquetería'" :icon="'inventory_2'"
+            :link="'/admin/entregas-paqueteria'" />
+
+          <!-- Mis Entregas - solo para vendedores -->
+          <EssentialLink v-if="loginStore.rol === 'Vendedor'" :title="'Mis Entregas'" :caption="'Entregas asignadas'"
+            :icon="'assignment'" :link="'/admin/entregas-vendedor'" />
+
+          <!-- Clientes - solo para administradores -->
+          <EssentialLink v-if="loginStore.rol === 'Administrador' || loginStore.rol === 'Vendedor'" :title="'Clientes'"
+            :caption="'Administrar clientes'" :icon="'people'" :link="'/admin/clientes'" />
+
+          <!-- Configuración - solo para administradores -->
+          <EssentialLink v-if="loginStore.rol === 'Administrador'" :title="'Configuración'"
+            :caption="'Ajustes del sistema'" :icon="'settings'" :link="'/admin/configuracion'" />
 
           <q-separator class="q-my-md" dark />
 
-          <q-item-label
-            header
-            class="text-secondary text-weight-bold q-pb-md q-px-md"
-          >
+          <q-item-label header class="text-secondary text-weight-bold q-pb-md q-px-md">
             Soporte
           </q-item-label>
 
@@ -120,38 +118,44 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 const loginStore = useLoginStore();
 
-const linksList = [
-  {
-    title: "Dashboard",
-    caption: "Panel principal",
-    icon: "dashboard",
-    link: "/admin",
-  },
-  {
-    title: "Entregas",
-    caption: "Gestión de entregas",
-    icon: "local_shipping",
-    link: "/admin/entregas",
-  },
-  {
-    title: "Paquetería",
-    caption: "Vista de paquetería",
-    icon: "inventory_2",
-    link: "/admin/entregas-paqueteria",
-  },
-  {
-    title: "Clientes",
-    caption: "Administrar clientes",
-    icon: "people",
-    link: "/admin/clientes",
-  },
-  {
-    title: "Configuración",
-    caption: "Ajustes del sistema",
-    icon: "settings",
-    link: "/admin/configuracion",
-  },
-];
+// const linksList = [
+//   {
+//     title: "Dashboard",
+//     caption: "Panel principal",
+//     icon: "dashboard",
+//     link: "/admin",
+//   },
+//   {
+//     title: "Entregas",
+//     caption: "Gestión de entregas",
+//     icon: "local_shipping",
+//     link: "/admin/entregas",
+//   },
+//   {
+//     title: "Paquetería",
+//     caption: "Vista de paquetería",
+//     icon: "inventory_2",
+//     link: "/admin/entregas-paqueteria",
+//   },
+//   {
+//     title: "Mis Entregas",
+//     caption: "Entregas asignadas",
+//     icon: "assignment",
+//     link: "/admin/entregas-vendedor",
+//   },
+//   {
+//     title: "Clientes",
+//     caption: "Administrar clientes",
+//     icon: "people",
+//     link: "/admin/clientes",
+//   },
+//   {
+//     title: "Configuración",
+//     caption: "Ajustes del sistema",
+//     icon: "settings",
+//     link: "/admin/configuracion",
+//   },
+// ];
 
 const leftDrawerOpen = ref(false);
 
