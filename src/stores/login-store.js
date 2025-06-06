@@ -34,6 +34,8 @@ export const useLoginStore = defineStore('login', {
           this.rol = response.data.data.rol
           this.user_id = response.data.data.id
           localStorage.setItem('auth_token', this.token)
+          sessionStorage.setItem('autenticado', true)
+
           router.replace('/admin')
         }
       } catch (error) {
@@ -56,6 +58,7 @@ export const useLoginStore = defineStore('login', {
       this.rol = null
       this.user_id = null
       localStorage.removeItem('auth_token')
+      sessionStorage.removeItem('autenticado')
       router.replace('/')
     }
   }

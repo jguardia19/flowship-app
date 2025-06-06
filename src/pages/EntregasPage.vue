@@ -21,10 +21,13 @@
               <q-item clickable v-close-popup @click="filterByStatus('all')">
                 <q-item-section>Todas</q-item-section>
               </q-item>
-              <q-item clickable v-close-popup @click="filterByStatus('Pedido enviado almacen')">
-                <q-item-section>Enviado a Almacén</q-item-section>
+              <q-item clickable v-close-popup @click="filterByStatus('Pagado')">
+                <q-item-section>En Recolección</q-item-section>
               </q-item>
-              <q-item clickable v-close-popup @click="filterByStatus('En ruta')">
+              <q-item clickable v-close-popup @click="filterByStatus('Listo para salida')">
+                <q-item-section>Empacado en almacén</q-item-section>
+              </q-item>
+              <q-item clickable v-close-popup @click="filterByStatus('Entregado en bodega')">
                 <q-item-section>En Ruta</q-item-section>
               </q-item>
               <q-item clickable v-close-popup @click="filterByStatus('Entregado')">
@@ -101,10 +104,10 @@
             <q-td key="nombres" :props="props">{{ props.row.nombres }}</q-td>
             <q-td key="cantidad_productos" :props="props">{{
               props.row.cantidad_productos
-            }}</q-td>
+              }}</q-td>
             <q-td key="fecha_entrega" :props="props">{{
               formatDate(props.row.fecha_entrega)
-            }}</q-td>
+              }}</q-td>
             <q-td key="status" :props="props">
               <q-badge :color="getStatusColor(props.row.estatus)" text-color="white"
                 v-if="props.row.status !== 'Entregado'">
@@ -205,13 +208,6 @@ const columns = [
     align: "left",
   },
   {
-    name: "cantidad_productos",
-    label: "Cantidad",
-    field: "cantidad_productos",
-    sortable: true,
-    align: "center",
-  },
-  {
     name: "fecha_entrega",
     label: "Fecha Entrega",
     field: "fecha_entrega",
@@ -255,7 +251,13 @@ const entregadoCount = computed(() => {
 
 const filteredEntregas = computed(() => {
   if (currentFilter.value === "all") return entregas.value;
-  return entregas.value.filter((e) => e.status === currentFilter.value);
+  if (currentFilter.value === "Entregado") {
+    return entregas.value.filter(
+      (e) => e.entregado === 1
+    );
+  }
+  return entregas.value.filter((e) => e.estatus === currentFilter.value && e.entregado === 0
+  );
 });
 
 /**
@@ -264,6 +266,7 @@ const filteredEntregas = computed(() => {
  * @param {string} fecha Fecha en formato YYYY-MM-DD
  */
 const getAllEntregas = async (fecha = null) => {
+  currentFilter.value = "all";
   loading.value = true;
   try {
     let url = "entregasPedidos";

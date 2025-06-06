@@ -63,6 +63,11 @@
             :title="'Paquetería'" :caption="'Vista de paquetería'" :icon="'inventory_2'"
             :link="'/admin/entregas-paqueteria'" />
 
+          <!-- Paquetería - solo para administradores y paquetería -->
+          <EssentialLink v-if="loginStore.rol === 'Administrador' || loginStore.rol === 'Paqueteria'"
+            :title="'Medidas Paqueteria'" :caption="'Registro de medidas'" :icon="'inventory_2'"
+            :link="'/admin/medidas-paqueteria'" />
+
           <!-- Mis Entregas - solo para vendedores -->
           <EssentialLink v-if="loginStore.rol === 'Vendedor'" :title="'Mis Entregas'" :caption="'Entregas asignadas'"
             :icon="'assignment'" :link="'/admin/entregas-vendedor'" />

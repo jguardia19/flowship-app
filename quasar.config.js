@@ -54,7 +54,7 @@ export default defineConfig((/* ctx */) => {
 
       // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
 
-      // publicPath: '/',
+      //publicPath: '/entregas/',
       // analyze: true,
       // env: {},
       // rawDefine: {}
@@ -150,17 +150,37 @@ export default defineConfig((/* ctx */) => {
     },
 
     // https://v2.quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa
-    pwa: {
-      workboxMode: 'GenerateSW' // 'GenerateSW' or 'InjectManifest'
-      // swFilename: 'sw.js',
-      // manifestFilename: 'manifest.json',
-      // extendManifestJson (json) {},
-      // useCredentialsForManifestTag: true,
-      // injectPwaMetaTags: false,
-      // extendPWACustomSWConf (esbuildConf) {},
-      // extendGenerateSWOptions (cfg) {},
-      // extendInjectManifestOptions (cfg) {}
-    },
+  pwa: {
+    workboxMode: "GenerateSW",
+    swFilename: "sw.js",
+    manifestFilename: "manifest.json",
+    injectPwaMetaTags: true,
+    useCredentialsForManifestTag: false,
+
+    manifest: {
+      name: "Entregas App",
+      short_name: "Entregas",
+      description: "Aplicación para gestión de entregas de Importadora",
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#ffffff",
+      theme_color: "#027be3",
+      start_url: "/entregas/",
+      scope: "/entregas/",
+      icons: [
+        {
+          src: "icons/icon-192x192.png",
+          sizes: "192x192",
+          type: "image/png"
+        },
+        {
+          src: "icons/icon-512x512.png",
+          sizes: "512x512",
+          type: "image/png"
+        }
+      ]
+    }
+  },
 
     // Full list of options: https://v2.quasar.dev/quasar-cli-vite/developing-cordova-apps/configuring-cordova
     cordova: {
