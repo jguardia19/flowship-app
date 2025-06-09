@@ -100,6 +100,8 @@
 
           <q-card-actions align="right">
             <q-btn flat color="primary" icon="visibility" label="Ver detalles" @click="viewDetails(entrega)" />
+            <q-btn v-if="entrega.estatus === 'Entregado en bodega' && entrega.entregado === 0" flat color="positive"
+              icon="check_circle" label="Confirmar entrega" @click="openConfirmModal(entrega)" />
           </q-card-actions>
 
           <q-banner v-if="isPriority(entrega)" class="bg-orange-2 text-orange-9">

@@ -243,9 +243,6 @@
 
       <q-card-actions align="right" class="bg-grey-2">
         <q-btn flat label="Cerrar" color="primary" @click="closeModal()" />
-        <q-btn flat label="Completar" color="positive" @click="markAsCompleted" v-if="
-          selectedEntrega && selectedEntrega.estatus === 'Entregado en bodega'
-        " />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -351,9 +348,6 @@ function formatTime(dateString) {
   });
 }
 
-function markAsCompleted() {
-  emit("complete-entrega", selectedEntrega.value);
-}
 
 function onPhotoUploaded(data) {
   emit("photo-uploaded", data);

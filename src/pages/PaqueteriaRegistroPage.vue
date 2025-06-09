@@ -52,7 +52,7 @@
               <div class="row q-col-gutter-md q-mt-sm">
                 <div class="col-auto">
                   <q-badge color="secondary">
-                    {{ ordenEncontrada.cantidad_productos }} productos
+                    {{ ordenEncontrada.cantidad }} productos
                   </q-badge>
                 </div>
                 <div class="col-auto">
@@ -61,8 +61,8 @@
                   </q-badge>
                 </div>
                 <div class="col-auto" v-if="mostrarFormulario">
-                  <q-badge :color="numeroCajas > 3 ? 'purple' : 'orange'">
-                    {{ numeroCajas > 3 ? 'Paquetería Estafeta' : 'Paquetería FedEx' }}
+                  <q-badge :color="exceso ? 'purple' : 'orange'">
+                    {{ paqueteria }}
                   </q-badge>
                 </div>
               </div>
@@ -83,8 +83,8 @@
               @update:model-value="actualizarCajas" />
           </div>
           <div class="col-auto flex items-center">
-            <q-badge :color="numeroCajas > 3 ? 'purple' : 'orange'" class="q-pa-sm">
-              {{ numeroCajas > 3 ? 'Paquetería Estafeta' : 'Paquetería FedEx' }}
+            <q-badge :color="exceso ? 'purple' : 'orange'" class="q-pa-sm">
+              {{ paqueteria }}
             </q-badge>
           </div>
         </div>
@@ -96,8 +96,8 @@
               <q-card-section>
                 <div class="text-subtitle1 text-weight-bold q-mb-md flex justify-between items-center">
                   <span>Caja {{ index + 1 }} de {{ cajas.length }}</span>
-                  <q-badge :color="caja.pesoVolumetrico > 30 ? 'negative' : 'primary'" class="q-pa-xs">
-                    {{ caja.pesoVolumetrico > 30 ? 'Peso Excesivo' : 'Peso Normal' }}
+                  <q-badge :color="hayPesoExcesivo ? 'negative' : 'primary'" class="q-pa-xs">
+                    {{ hayPesoExcesivo ? 'Peso Excesivo' : 'Peso Normal' }}
                   </q-badge>
                 </div>
 
@@ -119,7 +119,7 @@
                   </div>
                   <div class="col-6">
                     <q-input v-model.number="caja.peso" filled dense type="number" label="Peso Real (kg)" min="0.1"
-                      step="0.1" />
+                      step="0.1" @update:model-value="calcularPesoVolumetrico(index)" />
                   </div>
                 </div>
 
@@ -164,7 +164,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch } from "vue";
+import { api } from "src/boot/axios";
 import { Notify } from "quasar";
 import OrdenesDelDia from 'src/components/paqueteria/OrdenesDelDia.vue';
 //import { api } from "src/boot/axios";
@@ -202,7 +203,25 @@ const formattedCurrentDate = computed(() => {
 
 // Verificar si hay alguna caja con peso volumétrico excesivo
 const hayPesoExcesivo = computed(() => {
-  return cajas.value.some(caja => parseFloat(caja.pesoVolumetrico) > 30);
+  let exceso = false;
+  if (cajas.value.some(caja => parseFloat(caja.pesoVolumetrico) > 30)) {
+    exceso = true;
+  } else {
+    if (cajas.value.some(caja => parseFloat(caja.peso) > 30)) {
+      exceso = true;
+    } else {
+      exceso = false;
+    }
+  }
+  return exceso;
+});
+
+watch(hayPesoExcesivo, (nuevoValor) => {
+  if (nuevoValor) {
+    paqueteria.value = 'Estafeta'
+  } else {
+    paqueteria.value = 'Fedex'
+  }
 });
 
 // Función para buscar una orden
@@ -213,53 +232,31 @@ const buscarOrden = async () => {
   busquedaRealizada.value = false;
   ordenEncontrada.value = null;
   mostrarFormulario.value = false;
+  cajas.value = [];
 
   try {
-    // En un entorno real, aquí se haría la llamada a la API
-    // Para simular, vamos a crear una respuesta ficticia si el número coincide con el ejemplo
-    if (ordenBusqueda.value === "4585-78") {
-      // Simulación de respuesta exitosa
-      setTimeout(() => {
-        ordenEncontrada.value = {
-          id: 123,
-          orden: "4585-78",
-          nombres: "Juan Pérez Rodríguez",
-          cantidad_productos: 3,
-          estatus: "Pagado",
-          fecha_entrega: "2023-11-15"
-        };
-
-        busquedaRealizada.value = true;
-
-        Notify.create({
-          color: "positive",
-          message: `Orden #${ordenEncontrada.value.orden} encontrada`,
-          icon: "check_circle",
-        });
-
-        loadingBusqueda.value = false;
-      }, 1000); // Simular retraso de red
-    } else {
-      // Simulación de búsqueda sin resultados
-      setTimeout(() => {
-        busquedaRealizada.value = true;
-
-        Notify.create({
-          color: "negative",
-          message: "No se encontró la orden especificada",
-          icon: "error",
-        });
-
-        loadingBusqueda.value = false;
-      }, 1000);
+    const response = await api.get(`ordenesMedidas?orden=${ordenBusqueda.value}`);
+    if (response.status === 200 || response.status === 201) {
+      ordenEncontrada.value = response.data;
+      busquedaRealizada.value = true;
+      numeroCajas.value = parseInt(ordenEncontrada.value.cajas)
+      ordenEncontrada.value.paqueteria = 'Fedex'
+      Notify.create({
+        color: "positive",
+        message: `Orden #${ordenEncontrada.value.orden} encontrada`,
+        icon: "check_circle",
+      });
+      actualizarCajas()
+      loadingBusqueda.value = false;
     }
+
   } catch (error) {
-    console.error("Error al buscar la orden:", error);
+    //console.error("Error al buscar la orden:", error.response.data);
     busquedaRealizada.value = true;
 
     Notify.create({
       color: "negative",
-      message: "Error al buscar la orden",
+      message: error.response.data.mensaje,
       icon: "error",
     });
 
@@ -280,7 +277,7 @@ const limpiarBusqueda = () => {
 // Función para mostrar el formulario de paquetes
 const mostrarFormularioPaquetes = () => {
   mostrarFormulario.value = true;
-  numeroCajas.value = 4; // Establecer 4 cajas
+  //numeroCajas.value = 4; // Establecer 4 cajas
   actualizarCajas();
 };
 
@@ -305,29 +302,37 @@ const actualizarCajas = () => {
     cajas.value = cajas.value.slice(0, num);
   }
 };
+const exceso = ref(false)
 const paqueteria = ref('Fedex')
 // Función para calcular el peso volumétrico
 const calcularPesoVolumetrico = (index) => {
   const caja = cajas.value[index];
 
   if (caja.largo && caja.ancho && caja.alto) {
-    // Fórmula: (Largo × Ancho × Alto) ÷ 5000
     const volumen = (caja.largo * caja.ancho * caja.alto) / 5000;
-    caja.pesoVolumetrico = volumen.toFixed(2);
+    caja.pesoVolumetrico = parseFloat(volumen.toFixed(2));
 
     // Notificar si el peso volumétrico es excesivo
-    if (volumen > 30 && !caja.notificado) {
+    if ((volumen > 30 && !caja.notificado)) {
       caja.notificado = true;
       paqueteria.value = 'Estafeta'
+      exceso.value = true
       Notify.create({
         color: "negative",
         message: `¡Atención! La caja ${index + 1} tiene un peso volumétrico excesivo (${volumen.toFixed(2)} kg)`,
         icon: "warning",
         timeout: 3000
       });
+    } else {
+      if (parseFloat(caja.peso) > 30) {
+        caja.notificado = true;
+        paqueteria.value = 'Estafeta'
+        exceso.value = true
+      }
     }
   } else {
-    caja.pesoVolumetrico = "0.00";
+    //exceso.value = false
+    caja.pesoVolumetrico = 0;
   }
 };
 
@@ -339,6 +344,7 @@ const cancelarRegistro = () => {
 
 // Función para guardar el registro
 const guardarRegistro = async () => {
+
   // Validar que todas las cajas tengan datos completos
   const cajasIncompletas = cajas.value.some(caja =>
     !caja.largo || !caja.ancho || !caja.alto || !caja.peso
@@ -353,32 +359,30 @@ const guardarRegistro = async () => {
     return;
   }
 
+
   loadingGuardar.value = true;
 
   try {
-    // const data = {
-    //   orden_id: ordenEncontrada.value.id,
-    //   numero_orden: ordenEncontrada.value.orden,
-    //   cajas: cajas.value,
-    //   paqueteria: numeroCajas.value > 3 ? 'Estafeta' : 'FedEx'
-    // };
-
-    // Simulación de guardado exitoso
-    setTimeout(() => {
+    let data = {
+      id: ordenEncontrada.value.id,
+      medidas: cajas.value,
+      paqueteria: paqueteria.value,
+      exceso: exceso.value ? 1 : 0
+    }
+    const response = await api.post(`ordenesMedidas`, data);
+    if (response.status === 200 || response.status === 201) {
       Notify.create({
         color: "positive",
-        message: `Paquetes registrados correctamente para la orden #${ordenEncontrada.value.orden}`,
+        message: `Cajas registradas correctamente para la orden #${ordenEncontrada.value.orden}`,
         icon: "check_circle",
       });
-
-      // Actualizar el estado de la orden
-      ordenEncontrada.value.estatus = "Listo para salida";
 
       // Limpiar el formulario
       limpiarBusqueda();
 
       loadingGuardar.value = false;
-    }, 1500);
+    }
+
   } catch (error) {
     console.error("Error al guardar el registro:", error);
 
@@ -425,11 +429,9 @@ function getStatusText(status) {
 }
 
 // Inicializar al montar el componente
-onMounted(() => {
-  // Inicializar con 4 cajas vacías
-  numeroCajas.value = 4;
-  actualizarCajas();
-});
+// onMounted(() => {
+//   actualizarCajas();
+// });
 
 // Función para manejar el cambio de pestaña
 const handleTabChange = (tab) => {

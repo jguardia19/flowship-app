@@ -12,6 +12,7 @@
               </template>
             </q-input>
             <q-btn label="Hoy" color="primary" @click="cargarOrdenesHoy" :loading="loadingOrdenes" />
+            <q-btn icon="print" color="secondary" @click="imprimirReporte" />
           </div>
         </div>
 
@@ -21,8 +22,8 @@
           </template>
         </q-input>
 
-        <q-table :rows="cajasPorOrden" :columns="columns" row-key="cajaId" :loading="loadingOrdenes"
-          :filter="searchOrden" :pagination="pagination" binary-state-sort>
+        <q-table :rows="ordenes" :columns="columns" row-key="id" :loading="loadingOrdenes" :filter="searchOrden"
+          :pagination="pagination" binary-state-sort>
           <template v-slot:header="props">
             <q-tr :props="props">
               <q-th v-for="col in props.cols" :key="col.name" :props="props">
@@ -37,23 +38,22 @@
               <q-td key="orden" :props="props">
                 <div class="text-weight-bold">#{{ props.row.orden }}</div>
               </q-td>
-              <q-td key="cliente" :props="props">{{ props.row.cliente }}</q-td>
-              <q-td key="fecha" :props="props">{{ formatDate(props.row.fecha) }}</q-td>
-              <q-td key="numeroCaja" :props="props">{{ props.row.numeroCaja }}</q-td>
+              <q-td key="nombres" :props="props">{{ props.row.nombres }}</q-td>
+              <q-td key="cajas" :props="props">{{ props.row.cajas }}</q-td>
               <q-td key="dimensiones" :props="props">
-                {{ props.row.caja.largo }} × {{ props.row.caja.ancho }} × {{ props.row.caja.alto }} cm
+                {{ props.row.largo }} × {{ props.row.ancho }} × {{ props.row.alto }} cm
               </q-td>
-              <q-td key="peso" :props="props">{{ props.row.caja.peso }} kg</q-td>
-              <q-td key="pesoVolumetrico" :props="props">
-                <span :class="props.row.caja.pesoVolumetrico > 30 ? 'text-negative' : ''">
-                  {{ props.row.caja.pesoVolumetrico }} kg
+              <q-td key="peso" :props="props">{{ props.row.peso }} kg</q-td>
+              <q-td key="peso_volumetrico" :props="props">
+                <span :class="props.row.peso_volumetrico > 30 ? 'text-negative' : ''">
+                  {{ props.row.peso_volumetrico }} kg
                 </span>
-                <q-badge v-if="props.row.caja.pesoVolumetrico > 30" color="negative" class="q-ml-xs">
+                <q-badge v-if="props.row.peso_volumetrico > 30" color="negative" class="q-ml-xs">
                   Excesivo
                 </q-badge>
               </q-td>
               <q-td key="paqueteria" :props="props">
-                <q-badge :color="props.row.paqueteria === 'Estafeta' ? 'purple' : 'orange'">
+                <q-badge :color="props.row.paqueteria === 'Estafeta' ? 'purple' : 'orange'" class="q-pa-xs">
                   {{ props.row.paqueteria }}
                 </q-badge>
               </q-td>
@@ -63,10 +63,16 @@
                 </q-badge>
               </q-td>
               <q-td auto-width>
-                <q-btn size="sm" color="info" round dense icon="visibility"
-                  @click="verDetallesOrden(props.row.ordenOriginal)">
-                  <q-tooltip>Ver detalles de la orden</q-tooltip>
-                </q-btn>
+                <div class="row q-gutter-xs">
+                  <q-btn size="sm" color="info" round dense icon="visibility" @click="verDetallesOrden(props.row)">
+                    <q-tooltip>Ver detalles de la orden</q-tooltip>
+                  </q-btn>
+                  <q-btn size="sm" color="positive" round dense icon="check_circle"
+                    v-if="props.row.estatus === 'Entregado en bodega' && !props.row.entregado"
+                    @click="marcarComoEntregado(props.row)">
+                    <q-tooltip>Marcar como entregado</q-tooltip>
+                  </q-btn>
+                </div>
               </q-td>
             </q-tr>
           </template>
@@ -94,20 +100,18 @@
           <div class="row q-mb-md">
             <div class="col-12 col-md-6">
               <div class="text-subtitle2">Cliente</div>
-              <div>{{ ordenSeleccionada.cliente }}</div>
+              <div>{{ ordenSeleccionada.nombres }}</div>
             </div>
             <div class="col-12 col-md-6">
               <div class="text-subtitle2">Fecha</div>
-              <div>{{ formatDate(ordenSeleccionada.fecha) }}</div>
+              <div>{{ formatDate(ordenSeleccionada.created_at) }}</div>
             </div>
           </div>
 
           <div class="row q-mb-md">
             <div class="col-12 col-md-6">
-              <div class="text-subtitle2">Paquetería</div>
-              <q-badge :color="ordenSeleccionada.paqueteria === 'Estafeta' ? 'purple' : 'orange'" class="q-pa-xs">
-                {{ ordenSeleccionada.paqueteria }}
-              </q-badge>
+              <div class="text-subtitle2">Folio ID</div>
+              <div>{{ ordenSeleccionada.folio_id }}</div>
             </div>
             <div class="col-12 col-md-6">
               <div class="text-subtitle2">Estado</div>
@@ -117,41 +121,147 @@
             </div>
           </div>
 
-          <div class="text-subtitle1 text-weight-bold q-mb-sm">Cajas registradas</div>
-          <q-table :rows="ordenSeleccionada.cajas" :columns="columnsCajas" row-key="id" dense hide-pagination
-            :pagination="{ rowsPerPage: 0 }">
-            <template v-slot:body="props">
-              <q-tr :props="props">
-                <q-td key="numero" :props="props">{{ props.rowIndex + 1 }}</q-td>
-                <q-td key="dimensiones" :props="props">
-                  {{ props.row.largo }} × {{ props.row.ancho }} × {{ props.row.alto }} cm
-                </q-td>
-                <q-td key="peso" :props="props">{{ props.row.peso }} kg</q-td>
-                <q-td key="pesoVolumetrico" :props="props">
-                  <span :class="props.row.pesoVolumetrico > 30 ? 'text-negative' : ''">
-                    {{ props.row.pesoVolumetrico }} kg
-                  </span>
-                  <q-badge v-if="props.row.pesoVolumetrico > 30" color="negative" class="q-ml-xs">
+          <div class="text-subtitle1 text-weight-bold q-mb-sm">Información de Paquetería</div>
+          <div class="row q-col-gutter-md q-mb-md">
+            <div class="col-12 col-md-6">
+              <q-list dense>
+                <q-item>
+                  <q-item-section>
+                    <q-item-label caption>Servicio de Paquetería</q-item-label>
+                    <q-item-label>
+                      <q-badge :color="ordenSeleccionada.paqueteria === 'Estafeta' ? 'purple' : 'orange'"
+                        class="q-pa-xs">
+                        {{ ordenSeleccionada.paqueteria }}
+                      </q-badge>
+                    </q-item-label>
+                  </q-item-section>
+                </q-item>
+                <q-item>
+                  <q-item-section>
+                    <q-item-label caption>Cantidad de productos</q-item-label>
+                    <q-item-label>{{ ordenSeleccionada.cantidad }}</q-item-label>
+                  </q-item-section>
+                </q-item>
+              </q-list>
+            </div>
+            <div class="col-12 col-md-6">
+              <q-list dense>
+                <q-item>
+                  <q-item-section>
+                    <q-item-label caption>Número de cajas</q-item-label>
+                    <q-item-label>{{ ordenSeleccionada.cajas }}</q-item-label>
+                  </q-item-section>
+                </q-item>
+                <q-item>
+                  <q-item-section>
+                    <q-item-label caption>Volumen total</q-item-label>
+                    <q-item-label>{{ ordenSeleccionada.volumen }} cm³</q-item-label>
+                  </q-item-section>
+                </q-item>
+              </q-list>
+            </div>
+          </div>
+
+          <div class="text-subtitle1 text-weight-bold q-mb-sm">Dimensiones y Peso</div>
+          <q-list bordered separator>
+            <q-item>
+              <q-item-section>
+                <q-item-label caption>Dimensiones</q-item-label>
+                <q-item-label>{{ ordenSeleccionada.largo }} × {{ ordenSeleccionada.ancho }} × {{ ordenSeleccionada.alto
+                }}
+                  cm</q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item>
+              <q-item-section>
+                <q-item-label caption>Peso Real</q-item-label>
+                <q-item-label>{{ ordenSeleccionada.peso }} kg</q-item-label>
+              </q-item-section>
+            </q-item>
+            <q-item>
+              <q-item-section>
+                <q-item-label caption>Peso Volumétrico</q-item-label>
+                <q-item-label :class="ordenSeleccionada.peso_volumetrico > 30 ? 'text-negative' : ''">
+                  {{ ordenSeleccionada.peso_volumetrico }} kg
+                  <q-badge v-if="ordenSeleccionada.peso_volumetrico > 30" color="negative" class="q-ml-xs">
                     Excesivo
                   </q-badge>
-                </q-td>
-              </q-tr>
-            </template>
-          </q-table>
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
         </q-card-section>
 
         <q-card-actions align="right">
           <q-btn flat label="Cerrar" color="primary" v-close-popup />
+          <q-btn
+            v-if="ordenSeleccionada && ordenSeleccionada.estatus === 'Entregado en bodega' && !ordenSeleccionada.entregado"
+            flat label="Marcar como entregado" color="positive" @click="marcarComoEntregadoDesdeDetalle()" />
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <!-- Modal de confirmación de entrega -->
+    <modal-confirm-entrega :modal="modalConfirm" :entrega="ordenSeleccionada" :loading="loadingEntrega"
+      @close="cerrarModalConfirm" @entrega-confirmada="confirmarEntrega" />
+
+    <!-- Contenido oculto para impresión -->
+    <div class="print-only" ref="printSection">
+      <div class="print-header">
+        <div class="print-title">Órdenes del Día con Paquetería</div>
+        <div class="print-date">Filtro por fecha: {{ selectedDate }}</div>
+      </div>
+
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>Orden</th>
+            <th>Cliente</th>
+            <th>Cajas</th>
+            <th>Dimensiones</th>
+            <th>Peso Real</th>
+            <th>Peso Vol.</th>
+            <th>Paquetería</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="orden in ordenes" :key="orden.id">
+            <td>#{{ orden.orden }}</td>
+            <td>{{ orden.nombres }}</td>
+            <td>{{ orden.cajas }}</td>
+            <td>{{ orden.largo }} × {{ orden.ancho }} × {{ orden.alto }} cm</td>
+            <td>{{ orden.peso }} kg</td>
+            <td :class="{ 'excesivo': orden.peso_volumetrico > 30 }">
+              {{ orden.peso_volumetrico }} kg
+            </td>
+            <td>
+              <span :class="['paqueteria-badge', orden.paqueteria === 'Estafeta' ? 'estafeta' : 'fedex']">
+                {{ orden.paqueteria }}
+              </span>
+            </td>
+            <td>
+              <span :class="['estado-badge', getStatusClass(orden.estatus)]">
+                {{ getStatusText(orden.estatus) }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="print-footer">
+        <div>Records por página: {{ pagination.rowsPerPage }}</div>
+      </div>
+    </div>
+
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { Notify } from "quasar";
-//import { api } from "src/boot/axios";
+import { api } from "src/boot/axios";
+import modalConfirmEntrega from "src/components/entregas/modalConfirmEntrega.vue";
 
 // Variables reactivas
 const ordenes = ref([]);
@@ -159,133 +269,43 @@ const loadingOrdenes = ref(false);
 const selectedDate = ref(new Date().toISOString().split("T")[0]);
 const searchOrden = ref("");
 const modalDetalles = ref(false);
+const modalConfirm = ref(false);
 const ordenSeleccionada = ref(null);
+const loadingEntrega = ref(false);
 const pagination = ref({
   rowsPerPage: 10
 });
 
-// Columnas para la tabla de órdenes (ahora con una fila por caja)
+// Columnas para la tabla de órdenes
 const columns = [
   { name: 'orden', label: 'Orden', field: 'orden', sortable: true, align: 'left' },
-  { name: 'cliente', label: 'Cliente', field: 'cliente', sortable: true, align: 'left' },
-  { name: 'fecha', label: 'Fecha', field: 'fecha', sortable: true, align: 'left' },
-  { name: 'numeroCaja', label: 'Caja #', field: 'numeroCaja', sortable: true, align: 'center' },
-  { name: 'dimensiones', label: 'Dimensiones', field: row => `${row.caja.largo} × ${row.caja.ancho} × ${row.caja.alto} cm`, sortable: false, align: 'center' },
-  { name: 'peso', label: 'Peso Real', field: row => row.caja.peso, sortable: true, align: 'center' },
-  { name: 'pesoVolumetrico', label: 'Peso Vol.', field: row => row.caja.pesoVolumetrico, sortable: true, align: 'center' },
+  { name: 'nombres', label: 'Cliente', field: 'nombres', sortable: true, align: 'left' },
+  { name: 'cajas', label: 'Cajas', field: 'cajas', sortable: true, align: 'center' },
+  { name: 'dimensiones', label: 'Dimensiones', field: row => `${row.largo} × ${row.ancho} × ${row.alto} cm`, sortable: false, align: 'center' },
+  { name: 'peso', label: 'Peso Real', field: 'peso', sortable: true, align: 'center' },
+  { name: 'peso_volumetrico', label: 'Peso Vol.', field: 'peso_volumetrico', sortable: true, align: 'center' },
   { name: 'paqueteria', label: 'Paquetería', field: 'paqueteria', sortable: true, align: 'center' },
   { name: 'estatus', label: 'Estado', field: 'estatus', sortable: true, align: 'center' }
 ];
 
-// Columnas para la tabla de cajas en el modal
-const columnsCajas = [
-  { name: 'numero', label: 'Caja #', field: 'id', sortable: false, align: 'center' },
-  { name: 'dimensiones', label: 'Dimensiones', field: row => `${row.largo} × ${row.ancho} × ${row.alto} cm`, sortable: false, align: 'center' },
-  { name: 'peso', label: 'Peso Real', field: 'peso', sortable: true, align: 'center' },
-  { name: 'pesoVolumetrico', label: 'Peso Volumétrico', field: 'pesoVolumetrico', sortable: true, align: 'center' }
-];
-
-// Transformar las órdenes para tener una fila por caja
-const cajasPorOrden = computed(() => {
-  const filas = [];
-
-  ordenes.value.forEach(orden => {
-    orden.cajas.forEach((caja, index) => {
-      filas.push({
-        cajaId: `${orden.id}-${index}`, // ID único para cada caja
-        orden: orden.orden,
-        cliente: orden.cliente,
-        fecha: orden.fecha,
-        numeroCaja: index + 1,
-        caja: caja,
-        paqueteria: orden.paqueteria,
-        estatus: orden.estatus,
-        ordenOriginal: orden // Referencia a la orden original completa
-      });
-    });
-  });
-
-  return filas;
+onMounted(() => {
+  cargarOrdenesHoy();
 });
 
-// Filtrar órdenes según la búsqueda
-// const filteredOrdenes = computed(() => {
-//   if (!searchOrden.value) return cajasPorOrden.value;
-
-//   const searchLower = searchOrden.value.toLowerCase();
-//   return cajasPorOrden.value.filter(fila =>
-//     fila.orden.toLowerCase().includes(searchLower) ||
-//     fila.cliente.toLowerCase().includes(searchLower)
-//   );
-// });
-
 // Función para cargar órdenes por fecha
-const cargarOrdenesPorFecha = async () => {
+const cargarOrdenesPorFecha = async (fecha) => {
   loadingOrdenes.value = true;
   try {
-    // Simulación de carga de órdenes
-    const mockOrdenes = [
-      {
-        id: 1,
-        orden: '1234-5678',
-        cliente: 'Juan Pérez',
-        fecha: selectedDate.value,
-        cajas: [
-          { largo: 30, ancho: 20, alto: 10, peso: 2, pesoVolumetrico: 6 },
-          { largo: 40, ancho: 30, alto: 20, peso: 3, pesoVolumetrico: 24 }
-        ],
-        paqueteria: 'FedEx',
-        estatus: 'Listo para salida'
-      },
-      {
-        id: 2,
-        orden: '8765-4321',
-        cliente: 'María García',
-        fecha: selectedDate.value,
-        cajas: [
-          { largo: 25, ancho: 15, alto: 10, peso: 1.5, pesoVolumetrico: 3.75 }
-        ],
-        paqueteria: 'Estafeta',
-        estatus: 'Entregado en bodega'
-      },
-      {
-        id: 3,
-        orden: '9876-5432',
-        cliente: 'Carlos Rodríguez',
-        fecha: selectedDate.value,
-        cajas: [
-          { largo: 50, ancho: 40, alto: 30, peso: 5, pesoVolumetrico: 40 },
-          { largo: 20, ancho: 20, alto: 20, peso: 2, pesoVolumetrico: 3.2 },
-          { largo: 35, ancho: 25, alto: 15, peso: 3, pesoVolumetrico: 5.25 },
-          { largo: 45, ancho: 35, alto: 25, peso: 4, pesoVolumetrico: 15.75 }
-        ],
-        paqueteria: 'Estafeta',
-        estatus: 'Pagado'
-      },
-      {
-        id: 4,
-        orden: '4567-8901',
-        cliente: 'Ana Martínez',
-        fecha: selectedDate.value,
-        cajas: [
-          { largo: 15, ancho: 10, alto: 5, peso: 0.5, pesoVolumetrico: 0.15 },
-          { largo: 20, ancho: 15, alto: 10, peso: 1, pesoVolumetrico: 0.6 }
-        ],
-        paqueteria: 'FedEx',
-        estatus: 'Entregado'
-      }
-    ];
-
-    // Simular retraso de red
-    setTimeout(() => {
-      ordenes.value = mockOrdenes;
+    const response = await api.get(`ordenesMedidas?fecha=${fecha}`);
+    if (response.status === 200 || response.status === 201) {
+      ordenes.value = response.data.data;
       Notify.create({
         color: "positive",
         message: `Órdenes cargadas para la fecha ${selectedDate.value}`,
         icon: "check_circle",
       });
       loadingOrdenes.value = false;
-    }, 1000);
+    }
 
   } catch (error) {
     console.error("Error al cargar órdenes:", error);
@@ -301,13 +321,16 @@ const cargarOrdenesPorFecha = async () => {
 // Función para cargar órdenes de hoy
 const cargarOrdenesHoy = () => {
   selectedDate.value = new Date().toISOString().split("T")[0];
-  cargarOrdenesPorFecha();
+  cargarOrdenesPorFecha(selectedDate.value);
 };
 
 // Función para formatear fechas
-const formatDate = (date) => {
+const formatDate = (dateString) => {
+  if (!dateString) return '';
+
+  const date = new Date(dateString);
   const options = { year: 'numeric', month: '2-digit', day: '2-digit' };
-  return new Date(date).toLocaleDateString('es-ES', options);
+  return date.toLocaleDateString('es-ES', options);
 };
 
 // Función para ver detalles de una orden
@@ -327,8 +350,28 @@ function getStatusColor(status) {
       return "teal";
     case "Entregado":
       return "positive";
+    case "Esperando por guia":
+      return "blue-7";
     default:
       return "grey";
+  }
+}
+
+// Función para obtener la clase CSS del estado para impresión
+function getStatusClass(status) {
+  switch (status) {
+    case "Pagado":
+      return "en-recoleccion";
+    case "Listo para salida":
+      return "empacado";
+    case "Entregado en bodega":
+      return "en-ruta";
+    case "Entregado":
+      return "entregado";
+    case "Esperando por guia":
+      return "esperando-guia";
+    default:
+      return "desconocido";
   }
 }
 
@@ -343,15 +386,165 @@ function getStatusText(status) {
       return "En Ruta";
     case "Entregado":
       return "Entregado";
+    case "Esperando por guia":
+      return "Esperando Guía";
     default:
       return status || "Desconocido";
   }
 }
 
-// Cargar datos al montar el componente
-onMounted(() => {
-  cargarOrdenesHoy();
-});
+// Función para imprimir el reporte
+const imprimirReporte = () => {
+  // Crear un iframe oculto para la impresión
+  const printFrame = document.createElement('iframe');
+  printFrame.style.position = 'absolute';
+  printFrame.style.width = '0';
+  printFrame.style.height = '0';
+  printFrame.style.border = '0';
+  document.body.appendChild(printFrame);
+
+  // Escribir el contenido HTML en el iframe
+  const printContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Reporte de Órdenes - ${selectedDate.value}</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          margin: 20px;
+          color: #333;
+        }
+        .print-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 20px;
+          border-bottom: 1px solid #ddd;
+          padding-bottom: 10px;
+        }
+        .print-title {
+          font-size: 18px;
+          font-weight: bold;
+        }
+        .print-date {
+          font-size: 12px;
+        }
+        .print-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 20px;
+        }
+        .print-table th, .print-table td {
+          border: 1px solid #ddd;
+          padding: 3px;
+          text-align: left;
+          font-size: 0.8rem;
+        }
+        .print-table th {
+          background-color: #f5f5f5;
+          font-weight: bold;
+        }
+        .print-table tr:nth-child(even) {
+          background-color: #f9f9f9;
+        }
+        .excesivo {
+          color: #C10015;
+          font-weight: bold;
+        }
+        .paqueteria-badge {
+          display: inline-block;
+          padding: 3px 6px;
+          border-radius: 5px;
+          font-weight: bold;
+          font-size: 0.8rem;
+        }
+        .estafeta {
+          background-color: #8A2BE2;
+          color: white;
+        }
+        .fedex {
+          background-color: #FFA500;
+          color: white;
+        }
+        .estado-badge {
+          display: inline-block;
+          padding: 3px 6px;
+          border-radius: 5px;
+          font-weight: bold;
+          font-size: 0.8rem;
+        }
+        .en-recoleccion {
+          background-color: #FFA500;
+          color: white;
+        }
+        .empacado {
+          background-color: #00BFFF;
+          color: white;
+        }
+        .en-ruta {
+          background-color: #008000;
+          color: white;
+        }
+        .entregado {
+          background-color: #008000;
+          color: white;
+        }
+        .esperando-guia {
+          background-color: #0000FF;
+          color: white;
+        }
+        .desconocido {
+          background-color: #808080;
+          color: white;
+          font-style: italic;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="print-header">
+        <div class="print-title">Reporte de Órdenes</div>
+        <div class="print-date">Fecha: ${selectedDate.value}</div>
+      </div>
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Orden</th>
+            <th>Cliente</th>
+            <th>Cajas</th>
+            <th>Dimensiones</th>
+            <th>Peso Real</th>
+            <th>Peso Vol.</th>
+            <th>Paquetería</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${ordenes.value
+      .map(
+        (orden) => `
+            <tr>
+              <td>${formatDate(orden.created_at)}</td>
+              <td>${orden.orden}</td>
+              <td>${orden.nombres}</td>
+              <td>${orden.cajas}</td>
+              <td>${orden.largo} × ${orden.ancho} × ${orden.alto} cm</td>
+              <td>${orden.peso} kg</td>
+              <td>${orden.peso_volumetrico} kg</td>
+              <td><span class="paqueteria-badge ${orden.paqueteria.toLowerCase()}">${orden.paqueteria}</span></td>
+            </tr>
+          `
+      )
+      .join('')}
+        </tbody>
+      </table>
+    </body>
+    </html>
+  `;
+
+  printFrame.contentDocument.write(printContent);
+  printFrame.contentWindow.print();
+};
+
 </script>
 
 <style lang="scss" scoped>
@@ -360,7 +553,18 @@ onMounted(() => {
   transition: all 0.3s ease;
 
   &:hover {
+    transform: translateY(-3px);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  .print-only {
+    display: block;
   }
 }
 </style>
