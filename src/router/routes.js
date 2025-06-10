@@ -46,7 +46,12 @@ const routes = [
         component: () => import('pages/VendedorEntregasPage.vue')
       },
       { path: 'clientes',meta: { auth: true }, component: () => import('pages/ClientesPage.vue') },
-      { path: 'configuracion', meta: { auth: true }, component: () => import('pages/ConfiguracionPage.vue') }
+      { path: 'configuracion', meta: { auth: true }, component: () => import('pages/ConfiguracionPage.vue') },
+      {
+        path: 'codigos-postales-extendidos',
+        component: () => import('pages/CodigosPostalesExtendidosPage.vue'),
+        meta: { requiresAuth: true }
+      }
     ]
   },
 
@@ -68,6 +73,7 @@ const routes = [
 ]
 
 export default routes
+
 
 
 

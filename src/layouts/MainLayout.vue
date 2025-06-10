@@ -68,6 +68,12 @@
             :title="'Medidas Paqueteria'" :caption="'Registro de medidas'" :icon="'inventory_2'"
             :link="'/admin/medidas-paqueteria'" />
 
+          <!-- Códigos Postales Extendidos - visible para administradores y paquetería -->
+          <EssentialLink
+            v-if="loginStore.rol === 'Administrador' || loginStore.rol === 'Paqueteria' || loginStore.rol === 'Vendedor'"
+            :title="'Códigos Postales'" :caption="'Zonas extendidas'" :icon="'location_on'"
+            :link="'/admin/codigos-postales-extendidos'" />
+
           <!-- Mis Entregas - solo para vendedores -->
           <EssentialLink v-if="loginStore.rol === 'Vendedor'" :title="'Mis Entregas'" :caption="'Entregas asignadas'"
             :icon="'assignment'" :link="'/admin/entregas-vendedor'" />
