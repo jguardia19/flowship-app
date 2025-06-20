@@ -7,7 +7,7 @@
           <div class="row q-gutter-sm">
             <q-input v-model="selectedDate" filled dense type="date" label="Filtrar por fecha">
               <template v-slot:append>
-                <q-btn round dense flat icon="search" color="primary" @click="cargarOrdenesPorFecha"
+                <q-btn round dense flat icon="search" color="primary" @click="cargarOrdenesPorFecha(selectedDate)"
                   :loading="loadingOrdenes" />
               </template>
             </q-input>
@@ -36,10 +36,24 @@
           <template v-slot:body="props">
             <q-tr :props="props">
               <q-td key="orden" :props="props">
-                <div class="text-weight-bold">#{{ props.row.orden }}</div>
+                <div class="text-weight-bold">
+                  <span v-if="props.row.cliente === null || props.row.cliente === ''">
+                    #{{ props.row.orden }}
+                  </span>
+                  <span v-else>
+                    {{ props.row.tienda }}
+                  </span>
+                </div>
               </q-td>
-              <q-td key="nombres" :props="props">{{ props.row.nombres }}</q-td>
-              <q-td key="cajas" :props="props">{{ props.row.cajas }}</q-td>
+              <q-td key="nombres" :props="props">
+                <span v-if="props.row.cliente === null || props.row.cliente === ''">
+                  {{ props.row.nombres }}
+                </span>
+                <span v-else>
+                  {{ props.row.cliente }}
+                </span>
+              </q-td>
+              <q-td key="cajas" :props="props">{{ props.row.num_caja }}/{{ props.row.cant_cajas }}</q-td>
               <q-td key="dimensiones" :props="props">
                 {{ props.row.largo }} × {{ props.row.ancho }} × {{ props.row.alto }} cm
               </q-td>
@@ -93,25 +107,25 @@
         <q-card-section class="row items-center q-pb-none bg-primary text-white">
           <div class="text-h6">Detalles de Orden #{{ ordenSeleccionada?.orden }}</div>
           <q-space />
-          <q-btn icon="close" flat round dense v-close-popup />
+          <q-btn icon="close" flat round dense @click="cerrarModalDetalles" />
         </q-card-section>
 
         <q-card-section v-if="ordenSeleccionada">
           <div class="row q-mb-md">
             <div class="col-12 col-md-6">
               <div class="text-subtitle2">Cliente</div>
-              <div>{{ ordenSeleccionada.nombres }}</div>
+              <div>{{ detailOrden.cliente ? detailOrden.cliente : detailOrden.nombres }}</div>
             </div>
             <div class="col-12 col-md-6">
               <div class="text-subtitle2">Fecha</div>
-              <div>{{ formatDate(ordenSeleccionada.created_at) }}</div>
+              <div>{{ formatDate(detailOrden.created_at) }}</div>
             </div>
           </div>
 
           <div class="row q-mb-md">
             <div class="col-12 col-md-6">
-              <div class="text-subtitle2">Folio ID</div>
-              <div>{{ ordenSeleccionada.folio_id }}</div>
+              <div class="text-subtitle2">#ORDEN</div>
+              <div>{{ detailOrden.tienda ? detailOrden.tienda : detailOrden.orden }}</div>
             </div>
             <div class="col-12 col-md-6">
               <div class="text-subtitle2">Estado</div>
@@ -129,17 +143,10 @@
                   <q-item-section>
                     <q-item-label caption>Servicio de Paquetería</q-item-label>
                     <q-item-label>
-                      <q-badge :color="ordenSeleccionada.paqueteria === 'Estafeta' ? 'purple' : 'orange'"
-                        class="q-pa-xs">
-                        {{ ordenSeleccionada.paqueteria }}
+                      <q-badge :color="detailOrden.paqueteria === 'Estafeta' ? 'red' : 'purple'" class="q-pa-xs">
+                        {{ detailOrden.paqueteria }}
                       </q-badge>
                     </q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item>
-                  <q-item-section>
-                    <q-item-label caption>Cantidad de productos</q-item-label>
-                    <q-item-label>{{ ordenSeleccionada.cantidad }}</q-item-label>
                   </q-item-section>
                 </q-item>
               </q-list>
@@ -149,13 +156,7 @@
                 <q-item>
                   <q-item-section>
                     <q-item-label caption>Número de cajas</q-item-label>
-                    <q-item-label>{{ ordenSeleccionada.cajas }}</q-item-label>
-                  </q-item-section>
-                </q-item>
-                <q-item>
-                  <q-item-section>
-                    <q-item-label caption>Volumen total</q-item-label>
-                    <q-item-label>{{ ordenSeleccionada.volumen }} cm³</q-item-label>
+                    <q-item-label>{{ ordenSeleccionada.length }}</q-item-label>
                   </q-item-section>
                 </q-item>
               </q-list>
@@ -163,37 +164,51 @@
           </div>
 
           <div class="text-subtitle1 text-weight-bold q-mb-sm">Dimensiones y Peso</div>
-          <q-list bordered separator>
-            <q-item>
-              <q-item-section>
-                <q-item-label caption>Dimensiones</q-item-label>
-                <q-item-label>{{ ordenSeleccionada.largo }} × {{ ordenSeleccionada.ancho }} × {{ ordenSeleccionada.alto
-                }}
-                  cm</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item>
-              <q-item-section>
-                <q-item-label caption>Peso Real</q-item-label>
-                <q-item-label>{{ ordenSeleccionada.peso }} kg</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item>
-              <q-item-section>
-                <q-item-label caption>Peso Volumétrico</q-item-label>
-                <q-item-label :class="ordenSeleccionada.peso_volumetrico > 30 ? 'text-negative' : ''">
-                  {{ ordenSeleccionada.peso_volumetrico }} kg
-                  <q-badge v-if="ordenSeleccionada.peso_volumetrico > 30" color="negative" class="q-ml-xs">
-                    Excesivo
-                  </q-badge>
-                </q-item-label>
-              </q-item-section>
-            </q-item>
+          <q-list>
+            <q-expansion-item v-for="medidas in ordenSeleccionada" :key="medidas.id" popup icon="mdi-package"
+              :label="`Caja #${medidas.num_caja}`">
+              <q-separator />
+              <q-card>
+                <q-card-section>
+                  <div class="row">
+                    <div class="col-12 col-md-6">
+                      <q-list dense>
+                        <q-item>
+                          <q-item-section>
+                            <q-item-label caption>Dimensiones</q-item-label>
+                            <q-item-label>{{ medidas.largo }} × {{ medidas.ancho }} × {{
+                              medidas.alto
+                              }}
+                              cm</q-item-label>
+                          </q-item-section>
+                        </q-item>
+                        <q-item>
+                          <q-item-section>
+                            <q-item-label caption>Peso Real</q-item-label>
+                            <q-item-label>{{ medidas.peso }} kg</q-item-label>
+                          </q-item-section>
+                        </q-item>
+                      </q-list>
+                    </div>
+                    <div class="col-12 col-md-6">
+                      <q-list dense>
+                        <q-item>
+                          <q-item-section>
+                            <q-item-label caption>Peso Volumétrico</q-item-label>
+                            <q-item-label>{{ medidas.peso_volumetrico }} kg</q-item-label>
+                          </q-item-section>
+                        </q-item>
+                      </q-list>
+                    </div>
+                  </div>
+                </q-card-section>
+              </q-card>
+            </q-expansion-item>
           </q-list>
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cerrar" color="primary" v-close-popup />
+          <q-btn flat label="Cerrar" color="primary" @click="cerrarModalDetalles" />
           <q-btn
             v-if="ordenSeleccionada && ordenSeleccionada.estatus === 'Entregado en bodega' && !ordenSeleccionada.entregado"
             flat label="Marcar como entregado" color="positive" @click="marcarComoEntregadoDesdeDetalle()" />
@@ -215,7 +230,7 @@
       <table class="print-table">
         <thead>
           <tr>
-            <th>Orden</th>
+            <th>Orden </th>
             <th>Cliente</th>
             <th>Cajas</th>
             <th>Dimensiones</th>
@@ -227,9 +242,16 @@
         </thead>
         <tbody>
           <tr v-for="orden in ordenes" :key="orden.id">
-            <td>#{{ orden.orden }}</td>
+            <td>
+              <span v-if="orden.cliente">
+                #{{ orden.orden }} {{ orden.tienda }}
+              </span>
+              <span v-else>
+                {{ orden.tienda }}
+              </span>
+            </td>
             <td>{{ orden.nombres }}</td>
-            <td>{{ orden.cajas }}</td>
+            <td>{{ orden.num_caja }}</td>
             <td>{{ orden.largo }} × {{ orden.ancho }} × {{ orden.alto }} cm</td>
             <td>{{ orden.peso }} kg</td>
             <td :class="{ 'excesivo': orden.peso_volumetrico > 30 }">
@@ -333,10 +355,20 @@ const formatDate = (dateString) => {
   return date.toLocaleDateString('es-ES', options);
 };
 
+const detailOrden = ref(null)
 // Función para ver detalles de una orden
-const verDetallesOrden = (orden) => {
-  ordenSeleccionada.value = orden;
+const verDetallesOrden = (item) => {
+  detailOrden.value = item;
+  let data = ordenes.value.filter(orden => orden.orden === item.orden);
+  console.log(data);
+  ordenSeleccionada.value = data;
   modalDetalles.value = true;
+};
+
+const cerrarModalDetalles = () => {
+  modalDetalles.value = false;
+  ordenSeleccionada.value = null;
+  detailOrden.value = null;
 };
 
 // Función para obtener el color del estado
@@ -524,9 +556,9 @@ const imprimirReporte = () => {
         (orden) => `
             <tr>
               <td>${formatDate(orden.created_at)}</td>
-              <td>${orden.orden}</td>
-              <td>${orden.nombres}</td>
-              <td>${orden.cajas}</td>
+              <td >${orden.cliente ? `${orden.tienda}` : `#${orden.orden}`} </td>
+              <td>${orden.cliente ? `${orden.cliente}` : orden.nombres}</td>
+              <td>${orden.num_caja}/${orden.cant_cajas}</td>
               <td>${orden.largo} × ${orden.ancho} × ${orden.alto} cm</td>
               <td>${orden.peso} kg</td>
               <td>${orden.peso_volumetrico} kg</td>

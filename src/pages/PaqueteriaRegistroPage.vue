@@ -8,6 +8,7 @@
       <div>
         <q-btn-toggle v-model="activeTab" toggle-color="primary" :options="[
           { label: 'Registro', value: 'registro', icon: 'add_box' },
+          { label: 'Tiendas', value: 'tiendas', icon: 'store' },
           { label: 'Órdenes del Día', value: 'ordenes', icon: 'list_alt' }
         ]" @update:model-value="handleTabChange" class="q-mb-md" spread no-caps rounded unelevated />
       </div>
@@ -156,6 +157,113 @@
       </div>
     </div>
 
+    <!-- Vista de Tiendas -->
+    <div v-if="activeTab === 'tiendas'">
+      <q-card class="q-mb-md">
+        <q-card-section>
+          <div class="text-subtitle1 text-weight-bold q-mb-sm">Registro para Tiendas</div>
+          <div class="row q-col-gutter-md">
+            <div class="col-12 col-md-6">
+              <q-input v-model="tiendaData.nombreCliente" filled label="Nombre del Cliente"
+                hint="Ingrese el nombre del cliente o destinatario"
+                :rules="[val => !!val || 'El nombre es obligatorio']" />
+            </div>
+            <div class="col-12 col-md-6">
+              <q-select v-model="tiendaData.tiendaSeleccionada" :options="tiendas" option-label="nombre"
+                option-value="nombre" filled label="Tienda" hint="Seleccione la tienda de destino"
+                :rules="[val => !!val || 'Seleccione una tienda']">
+                <template v-slot:option="scope">
+                  <q-item v-bind="scope.itemProps">
+                    <q-item-section avatar>
+                      <q-icon name="store" />
+                    </q-item-section>
+                    <q-item-section>
+                      <q-item-label>{{ scope.opt.nombre }}</q-item-label>
+                      <q-item-label caption>{{ scope.opt.direccion }}</q-item-label>
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+            </div>
+          </div>
+        </q-card-section>
+      </q-card>
+
+      <!-- Formulario de Registro de Paquetes para Tiendas -->
+      <div>
+        <div class="row q-col-gutter-md q-mb-md">
+          <div class="col-12 col-md-4">
+            <q-input v-model.number="numeroCajasTienda" filled type="number" label="Número de Cajas" min="1"
+              @update:model-value="actualizarCajasTienda" />
+          </div>
+          <div class="col-auto flex items-center">
+            <q-badge :color="exceso ? 'purple' : 'orange'" class="q-pa-sm">
+              {{ paqueteria }}
+            </q-badge>
+          </div>
+        </div>
+
+        <!-- Cards para cada caja -->
+        <div class="row q-col-gutter-md">
+          <div v-for="(caja, index) in cajasTienda" :key="index" class="col-12 col-md-6 col-lg-4 q-mb-md">
+            <q-card :class="{ 'bg-red-1': hayPesoExcesivoTienda, 'bg-blue-1': !hayPesoExcesivoTienda }">
+              <q-card-section>
+                <div class="text-subtitle1 text-weight-bold q-mb-md flex justify-between items-center">
+                  <span>Caja {{ index + 1 }} de {{ cajasTienda.length }}</span>
+                  <q-badge :color="hayPesoExcesivoTienda ? 'negative' : 'primary'" class="q-pa-xs">
+                    {{ hayPesoExcesivoTienda ? 'Peso Excesivo' : 'Peso Normal' }}
+                  </q-badge>
+                </div>
+
+                <div class="row q-col-gutter-sm">
+                  <div class="col-6">
+                    <q-input v-model.number="caja.largo" filled dense type="number" label="Largo (cm)" min="1"
+                      @update:model-value="calcularPesoVolumetricoTienda(index)" />
+                  </div>
+                  <div class="col-6">
+                    <q-input v-model.number="caja.ancho" filled dense type="number" label="Ancho (cm)" min="1"
+                      @update:model-value="calcularPesoVolumetricoTienda(index)" />
+                  </div>
+                </div>
+
+                <div class="row q-col-gutter-sm q-mt-sm">
+                  <div class="col-6">
+                    <q-input v-model.number="caja.alto" filled dense type="number" label="Alto (cm)" min="1"
+                      @update:model-value="calcularPesoVolumetricoTienda(index)" />
+                  </div>
+                  <div class="col-6">
+                    <q-input v-model.number="caja.peso" filled dense type="number" label="Peso Real (kg)" min="0.1"
+                      step="0.1" @update:model-value="calcularPesoVolumetricoTienda(index)" />
+                  </div>
+                </div>
+
+                <div class="row q-mt-md">
+                  <div class="col-12">
+                    <q-input v-model="caja.pesoVolumetrico" filled dense readonly
+                      :color="caja.pesoVolumetrico > 30 ? 'negative' : 'primary'" label="Peso Volumétrico (kg)"
+                      hint="(Largo × Ancho × Alto) ÷ 5000">
+                      <template v-slot:append>
+                        <q-icon :name="caja.pesoVolumetrico > 30 ? 'warning' : 'calculate'"
+                          :color="caja.pesoVolumetrico > 30 ? 'negative' : 'primary'" />
+                      </template>
+                    </q-input>
+                  </div>
+                </div>
+              </q-card-section>
+            </q-card>
+          </div>
+        </div>
+
+        <div class="row q-mt-lg">
+          <div class="col-12 flex justify-end q-gutter-md">
+            <q-btn flat label="Limpiar" color="grey" @click="limpiarRegistroTienda" />
+            <q-btn label="Guardar Registro" color="primary" @click="guardarRegistroTienda"
+              :loading="loadingGuardarTienda" :disable="!tiendaData.nombreCliente || !tiendaData.tiendaSeleccionada" />
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Vista de Órdenes del Día -->
     <div v-if="activeTab === 'ordenes'">
       <ordenes-del-dia />
@@ -182,24 +290,22 @@ const numeroCajas = ref(4); // Inicializar con 4 cajas
 const cajas = ref([]);
 
 // Variables para la vista de órdenes
-const ordenes = ref([]);
-const loadingOrdenes = ref(false);
 const selectedDate = ref(new Date().toISOString().split("T")[0]);
 
-
-
-
-
-// Fecha formateada
-const formattedCurrentDate = computed(() => {
-  const options = {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  };
-  return new Date().toLocaleDateString("es-ES", options);
+// Variables para la vista de tiendas
+const tiendaData = ref({
+  nombreCliente: '',
+  tiendaSeleccionada: null
 });
+const tiendas = ref([
+  { id: 1, nombre: 'Peña 18', direccion: 'Omar' },
+  { id: 2, nombre: 'Peña 13', direccion: 'Nicolas' },
+  { id: 3, nombre: 'Carmen', direccion: 'Carlos' },
+  { id: 4, nombre: 'Florida', direccion: 'Rolando' },
+]);
+const numeroCajasTienda = ref(1);
+const cajasTienda = ref([]);
+const loadingGuardarTienda = ref(false);
 
 // Verificar si hay alguna caja con peso volumétrico excesivo
 const hayPesoExcesivo = computed(() => {
@@ -221,6 +327,29 @@ watch(hayPesoExcesivo, (nuevoValor) => {
     paqueteria.value = 'Estafeta'
   } else {
     paqueteria.value = 'Fedex'
+  }
+});
+
+
+// Verificar si hay alguna caja con peso volumétrico excesivo para tiendas
+const hayPesoExcesivoTienda = computed(() => {
+  let exceso = false;
+  if (cajasTienda.value.some(caja => parseFloat(caja.pesoVolumetrico) > 30)) {
+    exceso = true;
+  } else if (cajasTienda.value.some(caja => parseFloat(caja.peso) > 30)) {
+    exceso = true;
+  } else {
+    exceso = false;
+  }
+  return exceso;
+});
+
+// Observar cambios en hayPesoExcesivoTienda
+watch(hayPesoExcesivoTienda, (nuevoValor) => {
+  if (nuevoValor) {
+    paqueteria.value = 'Estafeta';
+  } else {
+    paqueteria.value = 'Fedex';
   }
 });
 
@@ -293,7 +422,8 @@ const actualizarCajas = () => {
         ancho: null,
         alto: null,
         peso: null,
-        pesoVolumetrico: "0.00"
+        num_caja: i + 1,
+        pesoVolumetrico: 0.00
       });
     }
   }
@@ -344,8 +474,7 @@ const cancelarRegistro = () => {
 
 // Función para guardar el registro
 const guardarRegistro = async () => {
-
-  // Validar que todas las cajas tengan datos completos
+  //Validar que todas las cajas tengan datos completos
   const cajasIncompletas = cajas.value.some(caja =>
     !caja.largo || !caja.ancho || !caja.alto || !caja.peso
   );
@@ -365,10 +494,14 @@ const guardarRegistro = async () => {
   try {
     let data = {
       id: ordenEncontrada.value.id,
+      cliente: "",
+      tienda: "",
       medidas: cajas.value,
       paqueteria: paqueteria.value,
+      cant_cajas: cajas.value.length,
       exceso: exceso.value ? 1 : 0
     }
+
     const response = await api.post(`ordenesMedidas`, data);
     if (response.status === 200 || response.status === 201) {
       Notify.create({
@@ -428,72 +561,172 @@ function getStatusText(status) {
   }
 }
 
-// Inicializar al montar el componente
-// onMounted(() => {
-//   actualizarCajas();
-// });
+// Función para actualizar el número de cajas para tiendas
+const actualizarCajasTienda = () => {
+  const num = Math.max(1, numeroCajasTienda.value || 1);
+
+  // Si hay más cajas que antes, agregar nuevas
+  if (num > cajasTienda.value.length) {
+    for (let i = cajasTienda.value.length; i < num; i++) {
+      cajasTienda.value.push({
+        largo: null,
+        ancho: null,
+        alto: null,
+        peso: null,
+        num_caja: i + 1,
+        pesoVolumetrico: 0.00
+      });
+    }
+  }
+  // Si hay menos cajas que antes, eliminar las sobrantes
+  else if (num < cajasTienda.value.length) {
+    cajasTienda.value = cajasTienda.value.slice(0, num);
+  }
+};
+
+// Función para calcular el peso volumétrico para tiendas
+const calcularPesoVolumetricoTienda = (index) => {
+  const caja = cajasTienda.value[index];
+
+  if (caja.largo && caja.ancho && caja.alto) {
+    const volumen = (caja.largo * caja.ancho * caja.alto) / 5000;
+    caja.pesoVolumetrico = parseFloat(volumen.toFixed(2));
+
+    // Notificar si el peso volumétrico es excesivo
+    if ((volumen > 30 && !caja.notificado)) {
+      caja.notificado = true;
+      paqueteria.value = 'Estafeta';
+      exceso.value = true;
+      Notify.create({
+        color: "negative",
+        message: `¡Atención! La caja ${index + 1} tiene un peso volumétrico excesivo (${volumen.toFixed(2)} kg)`,
+        icon: "warning",
+        timeout: 3000
+      });
+    } else if (parseFloat(caja.peso) > 30) {
+      caja.notificado = true;
+      paqueteria.value = 'Estafeta';
+      exceso.value = true;
+    }
+  } else {
+    caja.pesoVolumetrico = 0;
+  }
+};
+
+// Función para limpiar el registro de tiendas
+const limpiarRegistroTienda = () => {
+  tiendaData.value = {
+    nombreCliente: '',
+    tiendaSeleccionada: null
+  };
+  numeroCajasTienda.value = 1;
+  cajasTienda.value = [];
+  actualizarCajasTienda();
+};
+
+// Función para guardar el registro de tiendas
+const guardarRegistroTienda = async () => {
+  // Validar que todas las cajas tengan datos completos
+  const cajasIncompletas = cajasTienda.value.some(caja =>
+    !caja.largo || !caja.ancho || !caja.alto || !caja.peso
+  );
+
+  if (cajasIncompletas) {
+    Notify.create({
+      color: "warning",
+      message: "Complete todos los datos de las cajas",
+      icon: "warning",
+    });
+    return;
+  }
+
+  if (!tiendaData.value.nombreCliente || !tiendaData.value.tiendaSeleccionada) {
+    Notify.create({
+      color: "warning",
+      message: "Complete la información del cliente y la tienda",
+      icon: "warning",
+    });
+    return;
+  }
+
+  loadingGuardarTienda.value = true;
+
+  try {
+    let data = {
+      id: null,
+      cliente: tiendaData.value.nombreCliente,
+      tienda: tiendaData.value.tiendaSeleccionada.nombre,
+      medidas: cajasTienda.value,
+      paqueteria: paqueteria.value,
+      cant_cajas: cajasTienda.value.length,
+      exceso: exceso.value ? 1 : 0
+    };
+    // Aquí puedes ajustar el endpoint según tu API
+    const response = await api.post(`ordenesMedidas`, data);
+
+    if (response.status === 200 || response.status === 201) {
+      Notify.create({
+        color: "positive",
+        message: `Cajas registradas correctamente para ${tiendaData.value.nombreCliente} en ${tiendaData.value.tiendaSeleccionada.nombre}`,
+        icon: "check_circle",
+      });
+
+      // Limpiar el formulario
+      limpiarRegistroTienda();
+    }
+  } catch (error) {
+    console.error("Error al guardar el registro:", error);
+
+    Notify.create({
+      color: "negative",
+      message: "Error al guardar el registro de paquetes para tienda",
+      icon: "error",
+    });
+  } finally {
+    loadingGuardarTienda.value = false;
+  }
+};
 
 // Función para manejar el cambio de pestaña
 const handleTabChange = (tab) => {
   if (tab === 'ordenes') {
     cargarOrdenesHoy();
+  } else if (tab === 'tiendas') {
+    // Inicializar la vista de tiendas
+    limpiarRegistroTienda();
+    actualizarCajasTienda();
   }
 };
 
-// Función para cargar órdenes por fecha
-const cargarOrdenesPorFecha = async () => {
-  loadingOrdenes.value = true;
-  try {
-    // Simulación de carga de órdenes
-    const mockOrdenes = [
-      {
-        id: 1,
-        orden: '1234-5678',
-        cliente: 'Juan Pérez',
-        fecha: selectedDate.value,
-        cajas: [
-          { largo: 30, ancho: 20, alto: 10, peso: 2, pesoVolumetrico: 6 },
-          { largo: 40, ancho: 30, alto: 20, peso: 3, pesoVolumetrico: 24 }
-        ],
-        paqueteria: 'FedEx',
-        estatus: 'Listo para salida'
-      },
-      {
-        id: 2,
-        orden: '8765-4321',
-        cliente: 'María García',
-        fecha: selectedDate.value,
-        cajas: [
-          { largo: 25, ancho: 15, alto: 10, peso: 1.5, pesoVolumetrico: 3.75 }
-        ],
-        paqueteria: 'Estafeta',
-        estatus: 'Entregado'
-      }
-    ];
-    ordenes.value = mockOrdenes;
-    Notify.create({
-      color: "positive",
-      message: `Órdenes cargadas para la fecha ${selectedDate.value}`,
-      icon: "check_circle",
-    });
-  } catch (error) {
-    console.error("Error al cargar órdenes:", error);
-    Notify.create({
-      color: "negative",
-      message: "Error al cargar órdenes",
-      icon: "error",
-    });
-  } finally {
-    loadingOrdenes.value = false;
-  }
-};
 
 // Función para cargar órdenes de hoy
 const cargarOrdenesHoy = () => {
   selectedDate.value = new Date().toISOString().split("T")[0];
-  cargarOrdenesPorFecha();
 };
 
+// Función para cargar tiendas desde API (opcional)
+/*const cargarTiendas = async () => {
+  try {
+    const response = await api.get('tiendas');
+    if (response.status === 200) {
+      tiendas.value = response.data;
+    }
+  } catch (error) {
+    console.error("Error al cargar tiendas:", error);
+    Notify.create({
+      color: "negative",
+      message: "Error al cargar la lista de tiendas",
+      icon: "error",
+    });
+  }
+};*/
+
+// Inicializar al montar el componente
+// onMounted(() => {
+//   //actualizarCajasTienda();
+//   // Cargar lista de tiendas desde API si es necesario
+//   // cargarTiendas();
+// });
 
 </script>
 

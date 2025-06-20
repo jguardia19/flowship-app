@@ -87,7 +87,7 @@
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat color="grey" label="Imprimir información" icon="print" @click="imprimirInformacion" />
+          <q-btn flat color="positive" label="Imprimir información" icon="print" @click="imprimirInformacion" />
           <q-btn flat color="primary" label="Nueva búsqueda" icon="search" @click="limpiarBusqueda" />
         </q-card-actions>
       </q-card>
