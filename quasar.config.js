@@ -54,7 +54,7 @@ export default defineConfig((/* ctx */) => {
 
       // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
 
-      //publicPath: '/entregas/',
+      publicPath: '/entregas/',
       // analyze: true,
       // env: {},
       // rawDefine: {}
