@@ -175,7 +175,8 @@
                 <template v-slot:option="scope">
                   <q-item v-bind="scope.itemProps">
                     <q-item-section avatar>
-                      <q-icon name="store" />
+                      <q-icon name="store" v-if="scope.opt.id !== 5" />
+                      <q-icon name="mdi-package" color="positive" v-else />
                     </q-item-section>
                     <q-item-section>
                       <q-item-label>{{ scope.opt.nombre }}</q-item-label>
@@ -302,6 +303,8 @@ const tiendas = ref([
   { id: 2, nombre: 'Peña 13', direccion: 'Nicolas' },
   { id: 3, nombre: 'Carmen', direccion: 'Carlos' },
   { id: 4, nombre: 'Florida', direccion: 'Rolando' },
+  { id: 5, nombre: 'Caja Rearmada', direccion: '...' },
+  { id: 6, nombre: 'Articulo', direccion: 'Nelsón' },
 ]);
 const numeroCajasTienda = ref(1);
 const cajasTienda = ref([]);
