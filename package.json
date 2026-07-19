@@ -1,8 +1,8 @@
 {
-  "name": "app-nova-entregas",
+  "name": "app-flowShip",
   "version": "0.0.1",
-  "description": "app para entregas de pedidos",
-  "productName": "App Nova Entregas",
+  "description": "app para gestion de envios de paquetes",
+  "productName": "App FlowShip",
   "author": "Jose Guardia <jguardia19@gmail.com>",
   "type": "module",
   "private": true,
