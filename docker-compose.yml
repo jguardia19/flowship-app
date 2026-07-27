@@ -1,0 +1,29 @@
+services:
+  flowship-frontend:
+    container_name: flowship-frontend
+
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+
+    ports:
+      - '9000:9000'
+
+    volumes:
+      - .:/app
+      - flowship_node_modules:/app/node_modules
+
+    env_file:
+      - .env.development
+
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: 'true'
+
+    stdin_open: true
+    tty: true
+
+    restart: unless-stopped
+
+volumes:
+  flowship_node_modules:
